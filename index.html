@@ -1,0 +1,167 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, orientation=landscape">
+    <title>Wise UNO</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            background-color: #4fb6f0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            touch-action: none;
+            -webkit-text-size-adjust: 100%;
+        }
+        @media screen and (orientation: portrait) {
+            #portrait-warning {
+                display: flex !important;
+            }
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        
+        /* The Planet Surface (In-game) */
+        .planet-surface {
+            background: radial-gradient(circle at 50% 100%, #8dd642 0%, #5ba429 60%, #3a6d1a 100%);
+            border-radius: 50%;
+            width: 160vw;
+            height: 160vw;
+            position: absolute;
+            bottom: -90vw;
+            left: -30vw;
+            box-shadow: inset 0 20px 80px rgba(255,255,255,0.4), 0 10px 40px rgba(0,0,0,0.3);
+            z-index: 0;
+        }
+
+        /* The Radial Burst (Home Screen) */
+        .radial-burst {
+            background: 
+                conic-gradient(from 0deg at 50% 50%, 
+                    #ff2d2d 0deg 15deg, 
+                    #e01616 15deg 30deg, 
+                    #ff2d2d 30deg 45deg, 
+                    #e01616 45deg 60deg,
+                    #ff2d2d 60deg 75deg,
+                    #e01616 75deg 90deg,
+                    #ff2d2d 90deg 105deg,
+                    #e01616 105deg 120deg,
+                    #ff2d2d 120deg 135deg,
+                    #e01616 135deg 150deg,
+                    #ff2d2d 150deg 165deg,
+                    #e01616 165deg 180deg,
+                    #ff2d2d 180deg 195deg,
+                    #e01616 195deg 210deg,
+                    #ff2d2d 210deg 225deg,
+                    #e01616 225deg 240deg,
+                    #ff2d2d 240deg 255deg,
+                    #e01616 255deg 270deg,
+                    #ff2d2d 270deg 285deg,
+                    #e01616 285deg 300deg,
+                    #ff2d2d 300deg 315deg,
+                    #e01616 315deg 330deg,
+                    #ff2d2d 330deg 345deg,
+                    #e01616 345deg 360deg
+                );
+            background-size: 100% 100%;
+        }
+
+        @keyframes playCard {
+            0% { transform: translate(-50%, 150px) scale(1.4) rotate(25deg); filter: blur(10px); opacity: 0; }
+            60% { transform: translate(-50%, -10px) scale(0.95) rotate(-5deg); filter: blur(0); opacity: 1; }
+            100% { transform: translate(-50%, 0) scale(1) rotate(0deg); opacity: 1; }
+        }
+
+        .animate-play-card {
+            animation: playCard 0.6s cubic-bezier(0.23, 1, 0.32, 1) forwards;
+            will-change: transform, opacity, filter;
+            position: absolute;
+            left: 50%;
+            top: 42%;
+            transform: translate(-50%, -50%);
+        }
+
+        @keyframes drift {
+            0% { transform: translate(0, 0) rotate(0deg); }
+            50% { transform: translate(10px, -20px) rotate(5deg); }
+            100% { transform: translate(0, 0) rotate(0deg); }
+        }
+        .animate-drift { animation: drift 8s ease-in-out infinite; }
+
+        @keyframes rotate-clockwise {
+            from { transform: translate(-50%, -50%) rotate(0deg); }
+            to { transform: translate(-50%, -50%) rotate(360deg); }
+        }
+        @keyframes rotate-counter {
+            from { transform: translate(-50%, -50%) rotate(360deg); }
+            to { transform: translate(-50%, -50%) rotate(0deg); }
+        }
+        .orbit-cw { animation: rotate-clockwise 25s linear infinite; }
+        .orbit-ccw { animation: rotate-counter 25s linear infinite; }
+
+        .hand-card-container {
+            transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .perspective-container {
+            perspective: 1200px;
+        }
+
+        .avatar-frame {
+            border-radius: 16px;
+            padding: 4px;
+            background: rgba(255, 255, 255, 0.25);
+            backdrop-filter: blur(10px);
+            border: 3px solid rgba(255, 255, 255, 0.5);
+            box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+        }
+
+        .badge-icon {
+            position: absolute;
+            top: -10px;
+            right: -10px;
+            width: 28px;
+            height: 28px;
+            z-index: 10;
+        }
+
+        .direction-arrow {
+            position: absolute;
+            left: 50%;
+            top: 42%; /* Center of discard pile stack */
+            width: 480px;
+            height: 480px;
+            pointer-events: none;
+            z-index: 5;
+            transform: translate(-50%, -50%);
+        }
+    </style>
+<script type="importmap">
+{
+  "imports": {
+    "react/": "https://esm.sh/react@^19.2.4/",
+    "react": "https://esm.sh/react@^19.2.4",
+    "react-dom/": "https://esm.sh/react-dom@^19.2.4/",
+    "@google/genai": "https://esm.sh/@google/genai@^1.39.0"
+  }
+}
+</script>
+</head>
+<body>
+    <div id="root"></div>
+    <div id="portrait-warning" class="fixed inset-0 bg-gray-900 z-[9999] hidden flex-col items-center justify-center text-white p-8 text-center">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-24 w-24 mb-4 animate-bounce" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" />
+        </svg>
+        <h1 class="text-2xl font-bold mb-2 text-yellow-400">Please Rotate Your Device</h1>
+        <p>Wise UNO is best played in Landscape orientation.</p>
+    </div>
+</body>
+</html>
